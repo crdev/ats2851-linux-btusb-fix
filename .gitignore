@@ -1,0 +1,41 @@
+# Local build artifacts and fetched kernel sources
+build/
+backup/
+work/
+
+# Kbuild outputs
+*.ko
+*.ko.zst
+*.o
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+.*.cmd
+*.order
+*.symvers
+.tmp_versions/
+Module.symvers
+modules.order
+
+# Captures and sensitive Bluetooth traces (may contain link keys!)
+*.btsnoop
+*.snoop
+*.pcap
+*.pcapng
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Signing keys (never commit private keys)
+*.priv
+*.pem
+*.key
+*.der
+
+# Editors / OS
+.DS_Store
+*.swp
+*~

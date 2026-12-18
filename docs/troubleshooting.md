@@ -1,0 +1,57 @@
+# Troubleshooting
+
+## Secure Boot Enabled
+
+If `mokutil --sb-state` reports `SecureBoot enabled`, Linux will reject unsigned out-of-tree modules. The scripts in this repository intentionally **refuse** to force-load (`insmod -f` is never used).
+
+To sign `btusb.ko` with a Machine Owner Key (MOK):
+
+1. Generate a local MOK keypair (store it outside this repo, e.g., `~/.local/share/mok/`):
+   ```bash
+   mkdir -p ~/.local/share/mok && chmod 700 ~/.local/share/mok
+   openssl req -new -x509 -newkey rsa:2048 \
+     -keyout ~/.local/share/mok/MOK.priv \
+     -outform DER -out ~/.local/share/mok/MOK.der \
+     -days 36500 -subj "/CN=Local btusb ATS2851 MOK/" -nodes
+   ```
+2. Enroll the certificate (prompts for a one-time password, then reboot to complete enrollment in MokManager):
+   ```bash
+   sudo mokutil --import ~/.local/share/mok/MOK.der
+   ```
+3. Build and sign:
+   ```bash
+   SIGN_KEY=~/.local/share/mok/MOK.priv SIGN_CERT=~/.local/share/mok/MOK.der make build
+   ```
+
+## Audio Stuttering Over A2DP (PipeWire / VLC)
+
+This patch only touches outgoing `HCI_COMMAND_PKT` packets during pairing and is **not** in the A2DP audio path. If you experience audio stuttering:
+
+1. **Stop active Bluetooth scanning:** Having GNOME/desktop Bluetooth Settings open keeps `Discovering: yes` active, which shares the 2.4 GHz radio on a single-radio USB dongle and causes A2DP dropouts. Close the Bluetooth Settings window or run:
+   ```bash
+   bluetoothctl scan off
+   bluetoothctl show | grep Discovering
+   ```
+2. **Switch from AAC to SBC-XQ:** On Linux PipeWire, `fdk-aac` uses larger ~23 ms variable frames that can stutter on Bose headphones and Full-Speed USB dongles. `a2dp-sink-sbc_xq` delivers ~452–551 kbps dual-channel SBC with much better jitter resilience:
+   ```bash
+   pactl list cards short | grep bluez
+   pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc_xq
+   ```
+
+## Full-Duplex Microphone (HFP / mSBC)
+
+Bluetooth Classic A2DP profiles are playback-only. When an application opens the headset microphone, PipeWire switches to HFP (`headset-head-unit`, mSBC 16 kHz wideband) or `headset-head-unit-cvsd` (8 kHz). You can test it directly:
+
+```bash
+pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF headset-head-unit
+# Record 3s and play back, then return to A2DP:
+pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc_xq
+```
+
+## After a Kernel Upgrade
+
+Because the override is installed per kernel version (`/lib/modules/$(uname -r)/updates/ats2851/btusb.ko`), a kernel upgrade returns you to the distro's stock `btusb`. Already-bonded devices will generally keep reconnecting on stock `btusb`; if you need the workaround for pairing new devices on the new kernel, simply re-run:
+
+```bash
+make install
+```

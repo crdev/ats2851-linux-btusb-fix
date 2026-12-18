@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: |
+          for s in scripts/*.sh; do
+            bash -n "$s"
+          done
+
+      - name: Run shellcheck
+        run: shellcheck -x scripts/*.sh
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v

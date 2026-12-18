@@ -1,0 +1,86 @@
+--- a/drivers/bluetooth/btusb.c
++++ b/drivers/bluetooth/btusb.c
+@@ -37,6 +37,7 @@
+ static bool enable_autosuspend = IS_ENABLED(CONFIG_BT_HCIBTUSB_AUTOSUSPEND);
+ static bool enable_poll_sync = IS_ENABLED(CONFIG_BT_HCIBTUSB_POLL_SYNC);
+ static bool reset = true;
++static bool actions_general_bonding = true;
+ 
+ static struct usb_driver btusb_driver;
+ 
+@@ -2260,6 +2261,56 @@
+ 	return 0;
+ }
+ 
++static void btusb_actions_fix_io_cap_reply(struct hci_dev *hdev,
++					   struct sk_buff *skb)
++{
++	struct btusb_data *data = hci_get_drvdata(hdev);
++	struct hci_command_hdr *hdr;
++	struct hci_cp_io_capability_reply *cp;
++	u8 old_auth, new_auth;
++
++	if (!actions_general_bonding)
++		return;
++
++	if (le16_to_cpu(data->udev->descriptor.idVendor) != 0x10d7 ||
++	    le16_to_cpu(data->udev->descriptor.idProduct) != 0xb012)
++		return;
++
++	if (skb->len < HCI_COMMAND_HDR_SIZE + sizeof(*cp))
++		return;
++
++	hdr = (struct hci_command_hdr *)skb->data;
++	if (le16_to_cpu(hdr->opcode) != HCI_OP_IO_CAPABILITY_REPLY)
++		return;
++
++	cp = (struct hci_cp_io_capability_reply *)(skb->data +
++						   HCI_COMMAND_HDR_SIZE);
++	old_auth = cp->authentication;
++	switch (old_auth) {
++	case HCI_AT_DEDICATED_BONDING:
++		new_auth = HCI_AT_GENERAL_BONDING;
++		break;
++	case HCI_AT_DEDICATED_BONDING_MITM:
++		new_auth = HCI_AT_GENERAL_BONDING_MITM;
++		break;
++	default:
++		return;
++	}
++
++	if (skb_ensure_writable(skb, HCI_COMMAND_HDR_SIZE + sizeof(*cp))) {
++		bt_dev_warn(hdev,
++			    "ATS2851: failed to make IO Capability Reply writable");
++		return;
++	}
++
++	cp = (struct hci_cp_io_capability_reply *)(skb->data +
++						   HCI_COMMAND_HDR_SIZE);
++	cp->authentication = new_auth;
++	bt_dev_info(hdev,
++		    "ATS2851: rewrote IO Capability Reply auth 0x%02x -> 0x%02x (General Bonding)",
++		    old_auth, new_auth);
++}
++
+ static int btusb_send_frame(struct hci_dev *hdev, struct sk_buff *skb)
+ {
+ 	struct urb *urb;
+@@ -2268,6 +2319,7 @@
+ 
+ 	switch (hci_skb_pkt_type(skb)) {
+ 	case HCI_COMMAND_PKT:
++		btusb_actions_fix_io_cap_reply(hdev, skb);
+ 		urb = alloc_ctrl_urb(hdev, skb);
+ 		if (IS_ERR(urb))
+ 			return PTR_ERR(urb);
+@@ -4840,6 +4892,10 @@
+ module_param(reset, bool, 0644);
+ MODULE_PARM_DESC(reset, "Send HCI reset command on initialization");
+ 
++module_param(actions_general_bonding, bool, 0644);
++MODULE_PARM_DESC(actions_general_bonding,
++		 "Rewrite Dedicated Bonding to General Bonding on Actions 10d7:b012");
++
+ MODULE_AUTHOR("Marcel Holtmann <marcel@holtmann.org>");
+ MODULE_DESCRIPTION("Generic Bluetooth USB driver ver " VERSION);
+ MODULE_VERSION(VERSION);
