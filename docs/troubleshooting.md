@@ -50,8 +50,5 @@ pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc_xq
 
 ## After a Kernel Upgrade
 
-Because the override is installed per kernel version (`/lib/modules/$(uname -r)/updates/ats2851/btusb.ko`), a kernel upgrade returns you to the distro's stock `btusb`. Already-bonded devices will generally keep reconnecting on stock `btusb`; if you need the workaround for pairing new devices on the new kernel, simply re-run:
-
-```bash
-make install
-```
+- **If installed via DKMS (`make install-dkms`):** DKMS automatically runs `scripts/dkms-pre-build.sh <new-kernel>`, fetches the new kernel's `drivers/bluetooth/` sources, applies the patch, and builds/installs `btusb.ko` (note: internet access is required during kernel upgrade so `fetch-source.sh` can fetch the new kernel's `btusb.c`; if a kernel upgrade occurs offline, run `sudo dkms autoinstall` once back online). On Ubuntu with Secure Boot enabled, DKMS also automatically signs modules using `/var/lib/shim-signed/mok/MOK.priv` when enrolled.
+- **If installed via manual override (`make install`):** Because the manual override is installed per kernel version (`/lib/modules/$(uname -r)/updates/ats2851/btusb.ko`), a kernel upgrade returns you to the distro's stock `btusb`. Already-bonded devices will generally keep reconnecting on stock `btusb`; if you need the workaround for pairing new devices on the new kernel, simply re-run `make install`.

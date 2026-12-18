@@ -35,7 +35,7 @@ Install kernel build prerequisites (Ubuntu / Debian):
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y build-essential "linux-headers-$(uname -r)" curl kmod patch python3
+sudo apt-get install -y build-essential "linux-headers-$(uname -r)" curl dkms kmod patch python3
 ```
 
 ## Quick Start
@@ -64,27 +64,36 @@ sudo dmesg -T | grep -i ATS2851
 # Bluetooth: hci0: ATS2851: rewrote IO Capability Reply auth 0x03 -> 0x05 (General Bonding)
 ```
 
-### 3. Install Persistent Override (Optional)
+### 3. Install Persistently (Recommended: DKMS)
 
-Once pairing works, you can install the override to `/lib/modules/$(uname -r)/updates/ats2851/btusb.ko`:
+**Option A — DKMS (recommended; automatically rebuilds on kernel upgrades):**
+
+```bash
+make install-dkms
+```
+
+To remove DKMS and roll back to the stock distro `btusb`:
+
+```bash
+make uninstall-dkms
+```
+
+**Option B — Manual per-kernel override (`/lib/modules/$(uname -r)/updates/ats2851/btusb.ko`):**
 
 ```bash
 make install
-```
-
-### 4. Roll Back to Stock `btusb`
-
-```bash
+# Roll back:
 make uninstall
 ```
 
-Removes the override, runs `depmod -a`, reloads the stock distro `btusb`, and verifies `modinfo -F filename btusb` points back to `/lib/modules/$(uname -r)/kernel/drivers/bluetooth/`.
+Both `make uninstall-dkms` and `make uninstall` run `depmod -a`, reload the stock distro `btusb`, and verify `modinfo -F filename btusb` points back to `/lib/modules/$(uname -r)/kernel/drivers/bluetooth/`.
 
 ## Repository Layout
 
 ```text
 .
-├── Makefile                    # High-level build/test/install/uninstall targets
+├── Makefile                    # High-level build/test/install/dkms/uninstall targets
+├── dkms.conf                   # DKMS package definition (auto-rebuild on kernel upgrades)
 ├── module/Makefile             # Kbuild out-of-tree module Makefile
 ├── patches/
 │   └── 0001-btusb-actions-10d7-b012-general-bonding.patch
@@ -92,10 +101,13 @@ Removes the override, runs `depmod -a`, reloads the stock distro `btusb`, and ve
 │   ├── common.sh               # Shared vermagic, Secure Boot, and signing helpers
 │   ├── fetch-source.sh         # Fetches exact drivers/bluetooth/ for $(uname -r)
 │   ├── apply-patch.py          # Canonical patch + cross-kernel semantic fallback
+│   ├── dkms-pre-build.sh       # DKMS PRE_BUILD hook (fetch + patch for target kernel)
 │   ├── backup-stock.sh         # Backs up stock btusb + SHA256/initramfs manifest
 │   ├── load-test.sh            # Non-destructive in-memory insmod test
-│   ├── install-override.sh     # Persistent override install + depmod
-│   └── uninstall-override.sh   # Clean rollback + verification
+│   ├── install-dkms.sh         # DKMS registration, build, install, and reload
+│   ├── uninstall-dkms.sh       # DKMS removal and verified rollback to stock btusb
+│   ├── install-override.sh     # Manual per-kernel override install + depmod
+│   └── uninstall-override.sh   # Manual override rollback + verification
 ├── tests/
 │   └── test_apply_patch.py     # Unit tests for the patcher
 └── docs/

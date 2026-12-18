@@ -2,20 +2,22 @@ KVER ?= $(shell uname -r)
 KDIR ?= /lib/modules/$(KVER)/build
 BUILD_DIR ?= $(CURDIR)/build/$(KVER)
 
-.PHONY: help fetch patch build verify test-unit load-test install uninstall backup clean
+.PHONY: help fetch patch build verify test-unit load-test install uninstall install-dkms uninstall-dkms backup clean
 
 help:
 	@echo "Targets:"
-	@echo "  make fetch       Fetch exact drivers/bluetooth/ sources for $(KVER)"
-	@echo "  make patch       Apply the ATS2851 General Bonding SSP patch"
-	@echo "  make build       Fetch, patch, and build btusb.ko (signs if SIGN_KEY & SIGN_CERT set)"
-	@echo "  make verify      Verify built btusb.ko vermagic and module parameters"
-	@echo "  make load-test   Non-destructively load patched btusb.ko in memory (requires sudo)"
-	@echo "  make install     Install persistent override to /lib/modules/$(KVER)/updates/ats2851/"
-	@echo "  make uninstall   Remove override and verify rollback to stock btusb"
-	@echo "  make backup      Back up stock btusb and record SHA256/initramfs manifest"
-	@echo "  make test-unit   Run Python unit tests and shell syntax checks"
-	@echo "  make clean       Remove build/$(KVER)"
+	@echo "  make fetch          Fetch exact drivers/bluetooth/ sources for $(KVER)"
+	@echo "  make patch          Apply the ATS2851 General Bonding SSP patch"
+	@echo "  make build          Fetch, patch, and build btusb.ko (signs if SIGN_KEY & SIGN_CERT set)"
+	@echo "  make verify         Verify built btusb.ko vermagic and module parameters"
+	@echo "  make load-test      Non-destructively load patched btusb.ko in memory (requires sudo)"
+	@echo "  make install-dkms   Install via DKMS (auto-rebuilds across kernel upgrades)"
+	@echo "  make uninstall-dkms Remove from DKMS and verify rollback to stock btusb"
+	@echo "  make install        Install manual override to /lib/modules/$(KVER)/updates/ats2851/"
+	@echo "  make uninstall      Remove manual override and verify rollback to stock btusb"
+	@echo "  make backup         Back up stock btusb and record SHA256/initramfs manifest"
+	@echo "  make test-unit      Run Python unit tests and shell syntax checks"
+	@echo "  make clean          Remove build/$(KVER)"
 
 fetch:
 	KVER=$(KVER) BUILD_DIR=$(BUILD_DIR) ./scripts/fetch-source.sh
@@ -43,6 +45,12 @@ install: verify
 
 uninstall:
 	KVER=$(KVER) ./scripts/uninstall-override.sh
+
+install-dkms:
+	KVER=$(KVER) ./scripts/install-dkms.sh
+
+uninstall-dkms:
+	KVER=$(KVER) ./scripts/uninstall-dkms.sh
 
 test-unit:
 	@for s in scripts/*.sh; do bash -n "$$s" || exit 1; done
