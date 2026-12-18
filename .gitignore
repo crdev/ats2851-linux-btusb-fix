@@ -1,6 +1,7 @@
 # Local build artifacts and fetched kernel sources
 build/
 backup/
+dist/
 work/
 
 # Kbuild outputs

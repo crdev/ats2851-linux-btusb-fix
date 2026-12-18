@@ -40,7 +40,25 @@ sudo apt-get install -y build-essential "linux-headers-$(uname -r)" curl dkms km
 
 ## Quick Start
 
-### 1. Build & Verify
+### Option 1: Install `.deb` DKMS Package (Ubuntu / Debian — Easiest)
+
+Download `btusb-ats2851-dkms_<version>_all.deb` from the [latest GitHub Release](https://github.com/crdev/ats2851-linux-btusb-fix/releases/latest) and install it:
+
+```bash
+sudo apt install ./btusb-ats2851-dkms_*_all.deb
+sudo systemctl restart bluetooth && sudo modprobe -r btusb && sudo modprobe btusb
+```
+
+To uninstall and roll back to stock `btusb`:
+
+```bash
+sudo apt remove btusb-ats2851-dkms
+sudo systemctl restart bluetooth && sudo modprobe -r btusb && sudo modprobe btusb
+```
+
+### Option 2: Build & Test from Source
+
+#### 1. Build & Verify
 
 ```bash
 make verify

@@ -2,7 +2,7 @@ KVER ?= $(shell uname -r)
 KDIR ?= /lib/modules/$(KVER)/build
 BUILD_DIR ?= $(CURDIR)/build/$(KVER)
 
-.PHONY: help fetch patch build verify test-unit load-test install uninstall install-dkms uninstall-dkms backup clean
+.PHONY: help fetch patch build verify test-unit load-test install uninstall install-dkms uninstall-dkms deb backup clean
 
 help:
 	@echo "Targets:"
@@ -13,6 +13,7 @@ help:
 	@echo "  make load-test      Non-destructively load patched btusb.ko in memory (requires sudo)"
 	@echo "  make install-dkms   Install via DKMS (auto-rebuilds across kernel upgrades)"
 	@echo "  make uninstall-dkms Remove from DKMS and verify rollback to stock btusb"
+	@echo "  make deb            Build Debian/Ubuntu DKMS .deb package into dist/"
 	@echo "  make install        Install manual override to /lib/modules/$(KVER)/updates/ats2851/"
 	@echo "  make uninstall      Remove manual override and verify rollback to stock btusb"
 	@echo "  make backup         Back up stock btusb and record SHA256/initramfs manifest"
@@ -51,6 +52,9 @@ install-dkms:
 
 uninstall-dkms:
 	KVER=$(KVER) ./scripts/uninstall-dkms.sh
+
+deb:
+	./scripts/build-deb.sh
 
 test-unit:
 	@for s in scripts/*.sh; do bash -n "$$s" || exit 1; done
