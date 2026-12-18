@@ -10,6 +10,7 @@ BACKUP_DIR="${BACKUP_DIR:-${REPO_ROOT}/backup/${KVER}}"
 KO_PATH="${BUILD_DIR}/btusb.ko"
 OVERRIDE_DIR="/lib/modules/${KVER}/updates/ats2851"
 OVERRIDE_KO="${OVERRIDE_DIR}/btusb.ko"
+export REPO_ROOT KVER BUILD_DIR BACKUP_DIR KO_PATH OVERRIDE_DIR OVERRIDE_KO
 
 info() {
   printf '==> %s\n' "$*"
