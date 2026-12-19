@@ -50,7 +50,18 @@ This patch only touches outgoing `HCI_COMMAND_PKT` packets during pairing and is
    EOF
    systemctl --user restart wireplumber
    ```
-   *(Use `[ sbc sbc_xq ]` instead of `[ sbc ]` if your headphones support SBC-XQ.)*
+   *(Use `[ sbc sbc_xq ]` instead of `[ sbc ]` if your headphones support SBC-XQ. Note that with `bluez5.codecs = [ sbc ]`, the single A2DP profile is named `a2dp-sink` and uses SBC.)*
+4. **No audio after reconnecting or restarting WirePlumber:** When headphones disconnect/reconnect or `wireplumber` restarts, PipeWire may fall back to your HDMI/analog device as the default sink, leaving already-open apps (VLC, browsers) playing to the wrong output. Check and re-route:
+   ```bash
+   pactl get-default-sink
+   pactl list sinks short
+   # Set the Bluetooth sink as default (use the exact bluez_output.* name from above):
+   pactl set-default-sink bluez_output.AA_BB_CC_DD_EE_FF.1
+   # Move any already-running app streams (get IDs from `pactl list sink-inputs short`):
+   pactl list sink-inputs short
+   pactl move-sink-input <STREAM_ID> bluez_output.AA_BB_CC_DD_EE_FF.1
+   ```
+   *(If `bluetoothctl connect` fails with `org.bluez.Error.InProgress br-connection-busy`, cycle adapter power with `bluetoothctl power off && sleep 1 && bluetoothctl power on` and retry.)*
 
 ## Full-Duplex Microphone (HFP / mSBC)
 
