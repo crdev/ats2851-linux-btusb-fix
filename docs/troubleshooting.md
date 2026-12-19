@@ -32,11 +32,25 @@ This patch only touches outgoing `HCI_COMMAND_PKT` packets during pairing and is
    bluetoothctl scan off
    bluetoothctl show | grep Discovering
    ```
-2. **Switch from AAC to SBC-XQ:** On Linux PipeWire, `fdk-aac` uses larger ~23 ms variable frames that can stutter on Bose headphones and Full-Speed USB dongles. `a2dp-sink-sbc_xq` delivers ~452–551 kbps dual-channel SBC with much better jitter resilience:
+2. **Switch from AAC to SBC-XQ or SBC:** On Linux PipeWire, `fdk-aac` uses larger ~23 ms variable frames that can stutter on some headphones (notably Bose) and Full-Speed USB dongles. `a2dp-sink-sbc_xq` delivers ~452–551 kbps dual-channel SBC with much better jitter resilience, though some headphones reject the non-standard SBC-XQ bitpool and silently fall back to `a2dp-sink` (AAC). In that case, use standard `a2dp-sink-sbc`:
    ```bash
    pactl list cards short | grep bluez
    pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc_xq
+   # Verify it stuck (did not revert to a2dp-sink); if it reverted, use standard SBC:
+   pactl list cards | grep -E 'Name: bluez_card|Active Profile:'
+   pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc
    ```
+3. **Make SBC persistent across reconnects (WirePlumber 0.5+):** By default, WirePlumber gives AAC higher priority than SBC and will switch back to `a2dp-sink` when headphones reconnect. To restrict PipeWire/WirePlumber to SBC persistently:
+   ```bash
+   mkdir -p ~/.config/wireplumber/wireplumber.conf.d
+   cat <<'EOF' > ~/.config/wireplumber/wireplumber.conf.d/51-bluez-sbc.conf
+   monitor.bluez.properties = {
+     bluez5.codecs = [ sbc ]
+   }
+   EOF
+   systemctl --user restart wireplumber
+   ```
+   *(Use `[ sbc sbc_xq ]` instead of `[ sbc ]` if your headphones support SBC-XQ.)*
 
 ## Full-Duplex Microphone (HFP / mSBC)
 
