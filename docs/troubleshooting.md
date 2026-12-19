@@ -40,17 +40,17 @@ This patch only touches outgoing `HCI_COMMAND_PKT` packets during pairing and is
    pactl list cards | grep -E 'Name: bluez_card|Active Profile:'
    pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc
    ```
-3. **Make SBC persistent across reconnects (WirePlumber 0.5+):** By default, WirePlumber gives AAC higher priority than SBC and will switch back to `a2dp-sink` when headphones reconnect. To restrict PipeWire/WirePlumber to SBC persistently:
+3. **Make SBC persistent across reconnects (WirePlumber 0.5+):** By default, WirePlumber gives AAC higher priority than SBC and will switch back to `a2dp-sink` when headphones reconnect. To restrict A2DP to SBC while keeping HFP microphone codecs (`msbc`, `cvsd`) enabled:
    ```bash
    mkdir -p ~/.config/wireplumber/wireplumber.conf.d
    cat <<'EOF' > ~/.config/wireplumber/wireplumber.conf.d/51-bluez-sbc.conf
    monitor.bluez.properties = {
-     bluez5.codecs = [ sbc ]
+     bluez5.codecs = [ sbc msbc cvsd ]
    }
    EOF
    systemctl --user restart wireplumber
    ```
-   *(Use `[ sbc sbc_xq ]` instead of `[ sbc ]` if your headphones support SBC-XQ. Note that with `bluez5.codecs = [ sbc ]`, the single A2DP profile is named `a2dp-sink` and uses SBC.)*
+   *(Use `[ sbc sbc_xq msbc cvsd ]` if your headphones support SBC-XQ. Do **not** omit `msbc cvsd` or your headset microphone profiles will disappear. Note that with `aac` omitted, the A2DP profile is named `a2dp-sink` and uses SBC.)*
 4. **No audio after reconnecting or restarting WirePlumber:** When headphones disconnect/reconnect or `wireplumber` restarts, PipeWire may fall back to your HDMI/analog device as the default sink, leaving already-open apps (VLC, browsers) playing to the wrong output. Check and re-route:
    ```bash
    pactl get-default-sink
