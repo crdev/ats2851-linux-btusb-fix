@@ -69,8 +69,8 @@ Bluetooth Classic A2DP profiles are playback-only. When an application opens the
 
 ```bash
 pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF headset-head-unit
-# Record 3s and play back, then return to A2DP:
-pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink-sbc_xq
+# Record 3s and play back, then return to A2DP (use a2dp-sink if AAC is disabled via 51-bluez-sbc.conf):
+pactl set-card-profile bluez_card.AA_BB_CC_DD_EE_FF a2dp-sink
 ```
 
 ## After a Kernel Upgrade
